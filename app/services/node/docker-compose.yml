@@ -25,6 +25,10 @@ services:
       - ${PROJECTS_DIR:-./projects}:/var/www/html/projects
     ports:
       - "${MCP_ACCESS:-127.0.0.1:8933:8933}"
+      # Просмотр /view и dev-серверы агента - только на 127.0.0.1: там HTML и код агента без пароля.
+      # Номер порта снаружи и внутри один, поэтому адрес из ответа стенда верен с обеих сторон.
+      - "127.0.0.1:${TK_VIEW_PORT:-8934}:${TK_VIEW_PORT:-8934}"
+      - "127.0.0.1:${TK_DEV_PORTS:-8940-8949}:${TK_DEV_PORTS:-8940-8949}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     env_file: .env
