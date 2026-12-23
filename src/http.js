@@ -33,7 +33,7 @@ const html = (res, body) => send(res, 200, body, {
   'content-security-policy': "frame-ancestors 'self'",
 });
 
-/** Чужой Origin на MCP и API подтверждений - отказ; true, если запрос можно обслуживать. */
+/** Чужой Origin на MCP, загрузке и API подтверждений - отказ; true, если запрос можно обслуживать. */
 function originPassed(req, res) {
   if (originAllowed(req.headers)) return true;
   send(res, 403, {
@@ -221,7 +221,11 @@ export function start() {
         return await handleMcp(req, res, spec);
       }
 
-      if (route === '/upload' && req.method === 'POST') return handleUpload(req, res, url);
+      if (route === '/upload' && req.method === 'POST') {
+        // Форму с файлом браузер отправляет с чужой страницы без предварительного запроса.
+        if (!originPassed(req, res)) return req.resume();
+        return handleUpload(req, res, url);
+      }
 
       if ((route === '/api/approvals' || route.startsWith('/api/approvals/')) && !originPassed(req, res)) return undefined;
 

@@ -223,6 +223,24 @@ test('MCP: без Origin и со своего адреса - можно, с чу
   assert.equal((await init({ origin: 'http://localhost:6274' })).status, 200, 'TK_ALLOWED_ORIGINS');
 });
 
+test('загрузка: curl и своя страница пишут файл, чужая - нет', async () => {
+  const upload = async (name, extra) => {
+    const body = `--b\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\n\r\nтекст\r\n--b--\r\n`;
+    const res = await request(apiPort, '/upload?dir=origin', {
+      method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=b', ...extra }, body,
+    });
+    return { status: res.status, saved: fs.existsSync(path.join(base, 'origin', name)) };
+  };
+  const yes = { status: 200, saved: true };
+  const no = { status: 403, saved: false };
+
+  assert.deepEqual(await upload('curl.txt', {}), yes, 'curl и агент ходят без Origin');
+  assert.deepEqual(await upload('own.txt', { origin: 'http://127.0.0.1:8092', host: '127.0.0.1:8092' }), yes);
+  assert.deepEqual(await upload('evil.txt', { origin: 'https://evil.example' }), no);
+  assert.deepEqual(await upload('view.txt', { origin: 'http://127.0.0.1:8934', host: '127.0.0.1:8092' }), no, 'страница из /view');
+  assert.deepEqual(await upload('null.txt', { origin: 'null' }), no, 'фрейм в песочнице');
+});
+
 test('подтверждения: своя страница решает и напрямую, и за прокси, чужая - нет', async () => {
   const headers = { 'content-type': 'application/json' };
   const decide = async (extra) => {
