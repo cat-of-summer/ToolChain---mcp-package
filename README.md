@@ -332,7 +332,7 @@ php 5 и 7 не собираются с OpenSSL 3 из Debian bookworm (`ext/ope
 
 - `TK_MCP_TOKEN` закрывает `/mcp`: клиент шлёт `Authorization: Bearer <токен>`. Пусто - без токена. Вместе с
   `HTTP_LOGIN` подключайтесь к порту `MCP_ACCESS` (8933): на 8092 тот же заголовок занят паролем.
-- `Origin` проверяется на `/mcp` и `/api/approvals`. Запрос без него (CLI, агент) проходит. Запрос из
+- `Origin` проверяется на `/mcp`, `/upload` и `/api/approvals`. Запрос без него (CLI, агент) проходит. Запрос из
   браузера - только со своих страниц: тот же хост и порт, `PUBLIC_BASE_URL`, `TRAEFIK_DOMAIN`. Стенд за другим
   прокси - укажите внешний адрес в `PUBLIC_BASE_URL`; клиенту MCP, который работает в браузере (MCP
   Inspector), - его адрес в `TK_ALLOWED_ORIGINS`.
@@ -438,7 +438,7 @@ docker compose exec node tk mise ls        # mise с окружением сте
 | `PUBLIC_BASE_URL` | база ссылок `/files/…` в ответах агенту |
 | `TK_VIEW_PORT`, `TK_DEV_PORTS` | порт просмотра `/view` и порты dev-серверов агента; только `127.0.0.1`, по умолчанию `8934` и `8940-8949` |
 | `TK_PEER_BASE_URL`, `TK_LAYOUT_URL` | соседний стенд layout: адрес этого стенда для него и его адрес; пусто - стенд один |
-| `TK_MCP_TOKEN`, `TK_ALLOWED_ORIGINS` | токен Bearer на MCP; дополнительные origin для MCP и API подтверждений |
+| `TK_MCP_TOKEN`, `TK_ALLOWED_ORIGINS` | токен Bearer на MCP; дополнительные origin для MCP, `/upload` и API подтверждений |
 | `TK_LANG` | язык описаний инструментов: `ru`, `en`, `auto` |
 | `TK_APPROVAL`, `TK_APPROVE_TIMEOUT` | подтверждения доступа: `host` (чтение и запись), `write` (только запись) или `off`; сколько ждать ответа |
 | `TK_SECRET_RESOLVER_URL`, `TK_SECRET_RESOLVER_TOKEN` | сервис секретов для `secret://…` |
