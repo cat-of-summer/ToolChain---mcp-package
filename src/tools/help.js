@@ -15,6 +15,7 @@ import { agentOf } from '../agent.js';
 import { summary as installedSummary, span } from '../local/lifecycle.js';
 import { versionsHost } from '../local/reach.js';
 import { upgradeSteps } from '../update.js';
+import { devServerHint, peerHost } from '../peer.js';
 
 const GROUP = 'service';
 
@@ -71,7 +72,11 @@ ws_* и files_get/files_put принимают её путь как есть —
   - кодом: ws_write, exec (git clone, curl, unzip…).
 Как наружу:
   - на сервер: files_put(conn, from: "путь в области", dest);
-  - человеку: ws_link — ссылка ${cfg.publicBaseUrl}/files/<путь> для curl -o.
+  - человеку: ws_link — ссылка ${cfg.publicBaseUrl}/files/<путь> для curl -o;
+  - в браузер: http://127.0.0.1:${cfg.viewPort}/view/<путь> - HTML открывается, а не скачивается, относительные
+    стили и картинки работают; каталог отдаёт index.html. Пути от корня (/css/…) - через dev-сервер (раздел run);
+  - стенду layout: http://${peerHost()}:${cfg.viewPort}/view/<путь> - тот же просмотр из его контейнера, 127.0.0.1
+    там - он сам. С TK_PEER_BASE_URL в .env ws_link и /upload дают этот адрес готовым полем peerUrl.
 Служебные результаты (вывод команд, код run_code) ложатся в .tk/.`,
 
   env: `Тулчейны ставит mise. python, node, go, java приходят готовыми сборками за секунды; php и ruby
@@ -107,6 +112,7 @@ run_code — код строкой: сохраняется в файл и вып
 Любой запуск — задача. Не уложилась в ~${Math.round(cfg.foregroundMs / 1000)} с — вызов отдаёт её id, а она продолжается в фоне.
 job_status(id, wait) ждёт и возвращает хвосты потоков, saveTo — stdout целиком в файл области.
 background: true — сразу в фон (dev-сервер); timeout: 0 — без потолка жизни.
+Dev-сервер: ${devServerHint()}.
 Секреты для кода — в env ссылкой (ws:…, secret://…): из вывода они вычищаются.`,
 
   targets: `Цель — сервер, куда идёт вызов: host, port, user, password|key, proto (ssh|ftp|ftps),
@@ -266,7 +272,15 @@ export const tools = [
           обмен: {
             загрузка: `curl -F file=@<файл> "${cfg.publicBaseUrl}/upload?dir=uploads"`,
             скачивание: `${cfg.publicBaseUrl}/files/<путь в рабочей области>`,
+            просмотр: `http://127.0.0.1:${cfg.viewPort}/view/<путь в рабочей области>`,
+            ...(cfg.peerBaseUrl ? {
+              peerUrl: `http://${peerHost()}:${cfg.viewPort}/view/<путь в рабочей области>`,
+              загрузкаОтСоседа: `${cfg.peerBaseUrl}/upload?dir=uploads`,
+            } : {}),
           },
+          devСервер: devServerHint(),
+          ...(cfg.layoutUrl ? { layout: cfg.layoutUrl } : {}),
+          доступКMCP: cfg.mcpToken ? 'по токену TK_MCP_TOKEN' : 'без токена',
         },
       };
     },

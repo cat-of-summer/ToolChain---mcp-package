@@ -13,6 +13,8 @@ import * as targets from './target.js';
 import * as agents from './agent.js';
 import * as auditQuery from './audit/query.js';
 import * as ws from './workspace.js';
+import { peerFields } from './peer.js';
+import { originAllowed, tokenAllowed } from './access.js';
 import { approvalsPage, auditPage } from './web/pages.js';
 
 // Сессии MCP привязаны к адресу подключения: запрос с чужим mcp-session-id
@@ -25,7 +27,21 @@ function send(res, code, body, headers = {}) {
   res.end(payload);
 }
 
-const html = (res, body) => send(res, 200, body, { 'content-type': 'text/html; charset=utf-8' });
+// Страницу с кнопкой "Разрешить" нельзя показать во фрейме чужой страницы и подставить под клик.
+const html = (res, body) => send(res, 200, body, {
+  'content-type': 'text/html; charset=utf-8',
+  'content-security-policy': "frame-ancestors 'self'",
+});
+
+/** Чужой Origin на MCP и API подтверждений - отказ; true, если запрос можно обслуживать. */
+function originPassed(req, res) {
+  if (originAllowed(req.headers)) return true;
+  send(res, 403, {
+    error: `запросы со страниц ${req.headers.origin} не принимаются: свой адрес стенда задаёт PUBLIC_BASE_URL, `
+      + 'дополнительные - TK_ALLOWED_ORIGINS',
+  });
+  return false;
+}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -148,7 +164,10 @@ function handleUpload(req, res, url) {
       if (!saved.length) return send(res, 400, { error: 'в запросе нет файла: curl -F file=@путь' });
 
       return send(res, 200, {
-        uploaded: saved.map((file) => ({ ...ws.describe(file), bytes: fs.statSync(file).size })),
+        uploaded: saved.map((file) => {
+          const where = ws.describe(file);
+          return { ...where, ...peerFields(where.path), bytes: fs.statSync(file).size };
+        }),
         дальше: 'путь — в рабочей области: его берут exec и run_code, files_put отправляет его на сервер (from)',
       });
     } catch (err) {
@@ -185,18 +204,26 @@ export function start() {
   process.on('unhandledRejection', (err) => console.error(`[toolkit] необработанный отказ: ${err?.stack || err}`));
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
+    // Хост здесь не нужен, а разбор чужого Host мог бы упасть до обработки ошибок.
+    let url;
+    try { url = new URL(req.url, 'http://127.0.0.1'); } catch { return send(res, 400, { error: 'неверный адрес' }); }
     const route = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
       if (route === '/health') return send(res, 200, { ok: true, version: cfg.version });
 
       if (route === '/mcp' || route.startsWith('/mcp/')) {
+        if (!originPassed(req, res)) return undefined;
+        if (!tokenAllowed(req.headers)) {
+          return send(res, 401, { error: 'нужен заголовок Authorization: Bearer <TK_MCP_TOKEN>' }, { 'www-authenticate': 'Bearer' });
+        }
         const spec = route === '/mcp' ? 'all' : route.slice('/mcp/'.length);
         return await handleMcp(req, res, spec);
       }
 
       if (route === '/upload' && req.method === 'POST') return handleUpload(req, res, url);
+
+      if ((route === '/api/approvals' || route.startsWith('/api/approvals/')) && !originPassed(req, res)) return undefined;
 
       if (route === '/api/approvals/stream') return approvalsStream(req, res);
 

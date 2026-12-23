@@ -9,6 +9,7 @@ import * as jobs from '../local/jobs.js';
 import * as registry from '../local/registry.js';
 import * as lifecycle from '../local/lifecycle.js';
 import * as ws from '../workspace.js';
+import { devServerHint } from '../peer.js';
 
 // Код агента выполняется в контейнере стенда, в рабочей области: относительные пути в
 // коде — это файлы области, туда же ложится то, что скачано с серверов. cwd может быть и
@@ -49,7 +50,10 @@ async function launch(ctx, { tools, given, tool, cwd, command, job, background }
     throw err;
   }
   lifecycle.trackRun(ctx, { jobId: outcome.id ?? outcome.report.id, tools, cwd, command, choice, fresh, ended });
-  return noted(jobReply(outcome), choice);
+  const reply = noted(jobReply(outcome), choice);
+  // Подсказка - только тому, кто сам просил фон: долгой сборке адрес dev-сервера ни к чему.
+  if (background && !outcome.finished) reply.data.devServer = devServerHint();
+  return reply;
 }
 
 /** Ответ с пометкой о видимости, если что-то ставилось. */

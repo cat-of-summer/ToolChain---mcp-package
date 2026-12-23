@@ -8,6 +8,7 @@ import * as query from './audit/query.js';
 import { checkForUpdate, updateNotice } from './update.js';
 import { summary as installedSummary } from './local/lifecycle.js';
 import { projectsMounted } from './workspace.js';
+import { peerHost } from './peer.js';
 
 // Инструкции клиент показывает модели при подключении. Здесь не список инструментов —
 // его модель и так видит, — а то, чего в списке не видно: что стенд заменяет docker run,
@@ -31,6 +32,7 @@ export function instructions(groups, { notice, installed, projects }) {
       'Новую php mise собирает минуты один раз. LibreOffice, pdf, ocr, ffmpeg — env_install kit:office|pdf|ocr|media. '
         + 'Новое стенд спрашивает у человека: публично, разово или приватно.',
       `Файл с машины человека: curl -F file=@путь "${cfg.publicBaseUrl}/upload?dir=uploads"; обратно — ws_link.`,
+      `Dev-сервер для браузера layout: 0.0.0.0, порт ${cfg.devPorts}, http://${peerHost()}:<порт> (help run).`,
       'Повторится — скрипт в tools/bin (в PATH, описание первой строкой; свои — toolkit_info).',
     ] : []),
     ...(remote ? [
@@ -57,6 +59,7 @@ export function instructions(groups, { notice, installed, projects }) {
       'mise compiles a new php once, for minutes. LibreOffice, pdf, ocr, ffmpeg — env_install kit:office|pdf|ocr|media. '
         + 'The toolkit asks the human about new installs: public, once or private.',
       `A file from the human's machine: curl -F file=@path "${cfg.publicBaseUrl}/upload?dir=uploads"; back — ws_link.`,
+      `A dev server for the layout browser: 0.0.0.0, port ${cfg.devPorts}, http://${peerHost()}:<port> (help run).`,
       'If it repeats — a script in tools/bin (on PATH, purpose in the first line; yours — toolkit_info).',
     ] : []),
     ...(remote ? [

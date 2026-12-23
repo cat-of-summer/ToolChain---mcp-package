@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { pick } from '../i18n.js';
 import { cfg } from '../config.js';
 import * as ws from '../workspace.js';
+import { peerFields, viewUrl } from '../peer.js';
 
 const GROUP = 'ws';
 
@@ -145,10 +146,10 @@ export const tools = [
     mutating: false,
     title: pick({ ru: 'Ссылка на файл', en: 'File link' }),
     description: pick({
-      ru: 'Ссылка, по которой файл рабочей области забирается на машину человека (curl -o), и как '
-        + 'загрузить файл в обратную сторону.',
-      en: 'A link to fetch a workspace file onto the human\'s machine (curl -o), and how to upload '
-        + 'a file the other way.',
+      ru: 'Ссылки на файл области: скачать человеку (curl -o), открыть в браузере (viewUrl), '
+        + 'отдать стенду layout (peerUrl); и как загрузить обратно.',
+      en: 'Links to a workspace file: fetch it onto the human\'s machine (curl -o), open it in a browser '
+        + '(viewUrl), hand it to the neighbouring layout stand (peerUrl), and how to upload one back.',
     }),
     input: { path: z.string() },
     run: (args) => {
@@ -158,6 +159,8 @@ export const tools = [
       return {
         data: {
           ...where,
+          viewUrl: viewUrl(where.path),
+          ...peerFields(where.path),
           скачать: `curl -fsSL -o ${JSON.stringify(path.basename(file))} ${JSON.stringify(where.url)}`,
           загрузить: `curl -fsS -F file=@<файл> "${cfg.publicBaseUrl}/upload?dir=${encodeURIComponent(path.posix.dirname(where.path))}"`,
         },

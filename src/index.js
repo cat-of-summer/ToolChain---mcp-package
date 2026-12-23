@@ -3,6 +3,7 @@ import { ensureDirs } from './paths.js';
 import { ensure as ensureWorkspace } from './workspace.js';
 import { createServer } from './server.js';
 import { start as startHttp } from './http.js';
+import { startView } from './view.js';
 import { closeAll } from './transport/ssh.js';
 import { killAll } from './local/jobs.js';
 import { watch as watchVersionsHost } from './local/reach.js';
@@ -29,6 +30,7 @@ async function main() {
   }
 
   startHttp();
+  startView();
   // Уборщик и восстановление пакетов — только у долгоживущего http-сервера: stdio-процессов
   // бывает несколько разом, и чистить один том наперегонки им незачем.
   startSweeper();

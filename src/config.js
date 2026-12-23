@@ -13,6 +13,24 @@ const str = (name, def = '') => {
   return raw === undefined || raw === '' ? def : raw;
 };
 
+/** Адрес http(s) без завершающего слеша. Опечатка не роняет стенд: значение отбрасывается. */
+const webUrl = (name) => {
+  const raw = str(name).trim().replace(/\/+$/, '');
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw) && URL.canParse(raw)) return raw;
+  console.error(`[toolkit] ${name}=${raw} - не адрес http(s)://…, значение не используется`);
+  return '';
+};
+
+/** Порт или диапазон "8940-8949" - в том виде, в каком его публикует compose. */
+const ports = (name, def) => {
+  const raw = str(name, def).trim();
+  const match = /^(\d{1,5})(?:-(\d{1,5}))?$/.exec(raw);
+  if (match && Number(match[1]) <= Number(match[2] ?? match[1])) return raw;
+  console.error(`[toolkit] ${name}=${raw} - не порт и не диапазон, взято ${def}`);
+  return def;
+};
+
 const UNITS = { s: 1, m: 60, h: 3600, d: 86400 };
 
 /** Длительность в мс: «12h», «30d», «90m», «45s»; голое число — секунды. */
@@ -28,6 +46,21 @@ export const cfg = {
   lang: str('TK_LANG', 'ru'),
   port: int('MCP_PORT', 8933),
   publicBaseUrl: str('PUBLIC_BASE_URL', `http://127.0.0.1:${int('MCP_PORT', 8933)}`),
+
+  // Просмотр рабочей области /view/… - на своём порту: другой origin, чем у /api/approvals.
+  viewPort: int('TK_VIEW_PORT', 8934),
+  // Порты dev-серверов агента, опубликованные compose на 127.0.0.1
+  devPorts: ports('TK_DEV_PORTS', '8940-8949'),
+
+  // Соседний стенд layout: адрес этого стенда для него и его адрес. Пусто - стенд работает один.
+  peerBaseUrl: webUrl('TK_PEER_BASE_URL'),
+  layoutUrl: webUrl('TK_LAYOUT_URL'),
+
+  // Доступ к MCP и API подтверждений: токен Bearer (пусто - без него) и origin, которым можно
+  // обращаться из браузера сверх собственных страниц стенда.
+  mcpToken: str('TK_MCP_TOKEN').trim(),
+  allowedOrigins: str('TK_ALLOWED_ORIGINS').split(',').map((v) => v.trim().replace(/\/+$/, '')).filter(Boolean),
+  traefikDomain: str('TRAEFIK_DOMAIN').trim(),
 
   // Подтверждения доступа к user@host: host — чтение и запись, по разу за сессию;
   // write — только запись; off — не спрашивать.
